@@ -70,6 +70,8 @@ admin:
     prev: Précédent
 nyrodev:
   required: "*Champs requis"
+  antispam:
+    rejected: "Votre demande n'a pas pu être traitée. Merci de réessayer dans quelques instants."
   noFileSelected: "Aucun fichier choisi"
   chooseFile: "Choisir un fichier"
   browser:

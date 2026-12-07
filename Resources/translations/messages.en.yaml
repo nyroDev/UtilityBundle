@@ -66,6 +66,8 @@ admin:
     prev: Previous
 nyrodev:
   required: "*Required fields"
+  antispam:
+    rejected: "Your request could not be processed. Please try again in a few moments."
   noFileSelected: "No file selected"
   chooseFile: "Choose a file"
   email:

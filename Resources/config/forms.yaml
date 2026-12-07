@@ -99,3 +99,8 @@ services:
     NyroDev\UtilityBundle\Form\Extension\IconExtension:
         tags:
           - { name: form.type_extension }
+    NyroDev\UtilityBundle\Form\Extension\AntiSpamExtension:
+        arguments:
+            - '@NyroDev\UtilityBundle\Services\AntiSpamService'
+        tags:
+          - { name: form.type_extension }
