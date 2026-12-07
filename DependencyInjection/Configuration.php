@@ -2,6 +2,8 @@
 
 namespace NyroDev\UtilityBundle\DependencyInjection;
 
+use NyroDev\UtilityBundle\Services\AntiSpamService;
+use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -76,8 +78,74 @@ class Configuration implements ConfigurationInterface
                     ->defaultValue(['utm_medium', 'utm_source', 'utm_campaign', 'utm_content', 'utm_term'])
                     ->prototype('scalar')->end()
                 ->end()
+                ->append($this->getAntiSpamNode())
             ->end();
 
         return $builder;
+    }
+
+    private function getAntiSpamNode(): ArrayNodeDefinition
+    {
+        /** @var ArrayNodeDefinition $node */
+        $node = (new TreeBuilder('antispam'))->getRootNode();
+
+        $isNotArray = static fn ($value) => !is_array($value);
+
+        $node
+            ->addDefaultsIfNotSet()
+            ->info('Antispam protection, see AntiSpamService::PROFILE_DEFAULTS for profile default values.')
+            ->children()
+                ->scalarNode('field_name')->defaultValue('_fts')->cannotBeEmpty()->info('Name of the hidden token field')->end()
+                ->scalarNode('honeypot_field')->defaultValue('dummytcha')->cannotBeEmpty()->info('Name of the honeypot field added to Symfony forms')->end()
+                ->scalarNode('secret')->defaultValue('%kernel.secret%')->cannotBeEmpty()->info('Secret used to sign tokens')->end()
+                ->scalarNode('cache_pool')->defaultValue('cache.app')->cannotBeEmpty()->info('Cache pool service used for rate limit')->end()
+                ->scalarNode('log_channel')->defaultValue('antispam')->info('Monolog channel used to log rejections')->end()
+                ->arrayNode('profiles')
+                    ->info('Profiles configuration. Every profile inherits from bundle defaults then "default" profile.')
+                    ->useAttributeAsKey('name')
+                    ->arrayPrototype()
+                        ->children()
+                            ->integerNode('min_delay')->min(0)->info('Minimum delay in seconds between page display and submit')->end()
+                            ->integerNode('max_age')->min(0)->info('Maximum token age in seconds (0 to disable)')->end()
+                            ->integerNode('rate_limit')->min(0)->info('Maximum number of submits per IP during rate_window (0 to disable)')->end()
+                            ->integerNode('rate_window')->min(1)->info('Rate limit window in seconds')->end()
+                            ->arrayNode('reject')
+                                ->children()
+                                    ->enumNode('mode')
+                                        ->values([AntiSpamService::MODE_EXCEPTION, AntiSpamService::MODE_FORM_ERROR])
+                                        ->info('For Symfony forms: throw an AntiSpamException, or add an error to the form')
+                                    ->end()
+                                    ->integerNode('status_code')->min(400)->max(599)->info('HTTP status code of the AntiSpamException')->end()
+                                    ->scalarNode('message')->info('Message (or translation key) of the exception or form error')->end()
+                                ->end()
+                            ->end()
+                            ->arrayNode('gibberish')
+                                ->children()
+                                    ->booleanNode('enabled')->end()
+                                    ->integerNode('threshold')->min(1)->info('Number of suspicious fields needed to reject')->end()
+                                    ->variableNode('no_digit')
+                                        ->info('List of fields that should never contain a digit')
+                                        ->validate()->ifTrue($isNotArray)->thenInvalid('no_digit must be a list of field names')->end()
+                                    ->end()
+                                    ->variableNode('random_token')
+                                        ->info('List of fields that should not look like a random token')
+                                        ->validate()->ifTrue($isNotArray)->thenInvalid('random_token must be a list of field names')->end()
+                                    ->end()
+                                    ->variableNode('must_contain_space')
+                                        ->info('Fields that should contain a space, as field name => minimum length to check')
+                                        ->validate()->ifTrue($isNotArray)->thenInvalid('must_contain_space must be a map of field name => min length')->end()
+                                    ->end()
+                                    ->variableNode('regex')
+                                        ->info('Fields that should match a regex when not empty, as field name => regex')
+                                        ->validate()->ifTrue($isNotArray)->thenInvalid('regex must be a map of field name => regex')->end()
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
+
+        return $node;
     }
 }

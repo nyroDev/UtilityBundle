@@ -113,3 +113,21 @@ services:
             - '@NyroDev\UtilityBundle\Helper\IconHelper'
         tags:
           - { name: twig.extension }
+
+    NyroDev\UtilityBundle\Services\AntiSpamService:
+        arguments:
+            $requestStack: '@request_stack'
+            $logger: '@?logger'
+            $translator: '@?translator'
+        public: true
+        tags:
+          - { name: templating.helper, alias: nyrodev_antispam }
+    nyrodev_antispam:
+        alias: NyroDev\UtilityBundle\Services\AntiSpamService
+        public: true
+
+    NyroDev\UtilityBundle\Twig\AntiSpamExtension:
+        arguments:
+            - '@NyroDev\UtilityBundle\Services\AntiSpamService'
+        tags:
+          - { name: twig.extension }

@@ -1,0 +1,4 @@
+/* Anti-spam honeypot, used with NyroDev\UtilityBundle\Services\AntiSpamService */
+.form_row_dummy_captcha {
+    display: none;
+}

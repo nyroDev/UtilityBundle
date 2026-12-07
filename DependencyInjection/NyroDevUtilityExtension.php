@@ -2,6 +2,7 @@
 
 namespace NyroDev\UtilityBundle\DependencyInjection;
 
+use NyroDev\UtilityBundle\Services\AntiSpamService;
 use NyroDev\UtilityBundle\Services\ShareService;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -67,6 +68,17 @@ class NyroDevUtilityExtension extends Extension
         $loader->load('services.yaml');
         $loader->load('forms.yaml');
         $loader->load('services_'.$config['db_driver'].'.yaml');
+
+        $antiSpamDefinition = $container->getDefinition(AntiSpamService::class);
+        $antiSpamDefinition
+            ->setArgument('$secret', $config['antispam']['secret'])
+            ->setArgument('$cache', new Reference($config['antispam']['cache_pool']))
+            ->setArgument('$fieldName', $config['antispam']['field_name'])
+            ->setArgument('$honeypotFieldName', $config['antispam']['honeypot_field'])
+            ->setArgument('$profiles', $config['antispam']['profiles']);
+        if ($config['antispam']['log_channel']) {
+            $antiSpamDefinition->addTag('monolog.logger', ['channel' => $config['antispam']['log_channel']]);
+        }
 
         if ('orm' === $config['db_driver']) {
             $managerService = 'nyrodev.entity_manager';
